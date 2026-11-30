@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "@/router/Router";
 import { useSkyTime } from "@/lib/useTimeOfDay";
 import {
   buildWordmarkGarden,
@@ -227,9 +226,9 @@ export function SiteFooter() {
         {/* 1. Calm Top Contact Strip */}
         <div className="foot-contact-row" data-reveal>
           <div className="foot-contact-copy">
-            <p className="foot-eyebrow">Product Design &amp; Code · 2026</p>
+            <p className="foot-eyebrow">Contact</p>
             <h2 className="foot-headline">
-              Have a product, team, or prototype in mind?
+              Have a product or team in mind?
             </h2>
             <p className="foot-location">
               Greater Noida, India · <span className="tabular-nums">{istClock || "--:--"} IST</span>
@@ -307,12 +306,6 @@ export function SiteFooter() {
         <div className="foot-meta-row">
           <div className="foot-meta-left">
             <span>© {new Date().getFullYear()} Rudraksh Singh</span>
-            <span className="foot-meta-sep" aria-hidden="true">·</span>
-            <nav className="foot-meta-cases" aria-label="Case studies">
-              <Link href="/case/sentinel">Sentinel</Link>
-              <Link href="/case/lokai">LokAI</Link>
-              <Link href="/case/feul">Feul</Link>
-            </nav>
           </div>
 
           <button type="button" className="foot-top-btn" onClick={backToSky}>

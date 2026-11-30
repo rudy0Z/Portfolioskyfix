@@ -2083,55 +2083,79 @@ function buildGround(
     const skyHor = parseColor(adv.skyHorizon, [2, 82, 196, 1])
     const haze = parseColor(adv.hazeColor, [111, 143, 255, 1])
 
-    // Far range: in open mode, paint two soft misty Studio Ghibli rolling hills
-    // melting seamlessly into the horizon haze (zero harsh Alpine triangles).
+    // Far range: in open mode, paint a readable, sweeping two-layer Studio Ghibli
+    // distant mountain range silhouette rising cleanly behind the meadow horizon.
     if (open) {
-        const pS = parseColor(adv.peakShadow, [168, 178, 198, 1])
-        const pL = parseColor(adv.peakLight, [214, 220, 232, 1])
-        const uMin = gBox.u0 - 0.1
-        const uMax = gBox.u1 + 0.1
-        const hSteps = 96
+        const pS = parseColor(adv.peakShadow, [118, 134, 174, 1])
+        const pL = parseColor(adv.peakLight, [214, 224, 242, 1])
+        const uMin = gBox.u0 - 0.12
+        const uMax = gBox.u1 + 0.12
+        const hSteps = 128
         const baseBottom = 0.56 + dy
 
-        // Layer 1: very faint distant mountain swell far back in the mist
-        const backBody = mix(mix(pS, skyHor, 0.52), haze, 0.35)
+        // Layer 1: majestic distant mountain silhouette with graceful sweeping peaks
+        // (primary broad summit behind left-center meadow + secondary eastern range)
+        const farRidgeV = (u: number) => {
+            const mainPeak = 0.104 * Math.exp(-Math.pow((u + 0.16) / 0.36, 2))
+            const westShoulder = 0.072 * Math.exp(-Math.pow((u + 0.66) / 0.34, 2))
+            const eastPeak = 0.068 * Math.exp(-Math.pow((u - 0.52) / 0.38, 2))
+            const farEast = 0.046 * Math.exp(-Math.pow((u - 1.04) / 0.42, 2))
+            const ridgeSculpt =
+                0.0075 * Math.sin(u * 6.4 + 0.7) +
+                0.0038 * Math.cos(u * 13.2 - 0.4) +
+                0.0018 * Math.sin(u * 23.0)
+            return 0.506 - mainPeak - westShoulder - eastPeak - farEast - ridgeSculpt + dy
+        }
+
+        const backBody = mix(mix(pS, skyHor, 0.24), haze, 0.18)
         g.beginPath()
         for (let i = 0; i <= hSteps; i++) {
             const u = uMin + ((uMax - uMin) * i) / hSteps
-            const swell1 = 0.052 * Math.exp(-Math.pow((u + 0.28) / 0.42, 2))
-            const swell2 = 0.038 * Math.exp(-Math.pow((u - 0.48) / 0.48, 2))
-            const ripple = 0.004 * Math.sin(u * 7.2 + 0.8) + 0.0025 * Math.cos(u * 13.5)
-            const v = 0.502 - swell1 - swell2 - ripple + dy
+            const v = farRidgeV(u)
             i ? g.lineTo(u, v) : g.moveTo(u, v)
         }
         g.lineTo(uMax, baseBottom)
         g.lineTo(uMin, baseBottom)
         g.closePath()
-        const bgGrad = g.createLinearGradient(0, 0.43 + dy, 0, 0.52 + dy)
-        bgGrad.addColorStop(0, rgba(mix(backBody, pL, 0.22), 0.72))
-        bgGrad.addColorStop(0.65, rgba(mix(backBody, haze, 0.45), 0.78))
-        bgGrad.addColorStop(1, rgba(haze, 0.86))
+        const bgGrad = g.createLinearGradient(0, 0.385 + dy, 0, 0.52 + dy)
+        bgGrad.addColorStop(0, rgba(mix(backBody, pL, 0.16), 0.94))
+        bgGrad.addColorStop(0.55, rgba(mix(backBody, haze, 0.32), 0.92))
+        bgGrad.addColorStop(1, rgba(mix(backBody, haze, 0.62), 0.95))
         g.fillStyle = bgGrad
         g.fill()
 
-        // Layer 2: closer soft rolling lavender-sage hill behind the meadow edge
-        const nearBody = mix(mix(pS, skyHor, 0.34), haze, 0.24)
+        // Delicate sunlit crest rim along the upper mountain silhouette
+        g.save()
         g.beginPath()
         for (let i = 0; i <= hSteps; i++) {
             const u = uMin + ((uMax - uMin) * i) / hSteps
-            const hillA = 0.034 * Math.exp(-Math.pow((u + 0.62) / 0.46, 2))
-            const hillB = 0.026 * Math.exp(-Math.pow((u - 0.14) / 0.52, 2))
-            const hillC = 0.029 * Math.exp(-Math.pow((u - 0.78) / 0.38, 2))
-            const v = 0.506 - hillA - hillB - hillC + dy
+            const v = farRidgeV(u)
+            i ? g.lineTo(u, v) : g.moveTo(u, v)
+        }
+        g.strokeStyle = rgba(mix(pL, skyHor, 0.25), 0.38)
+        g.lineWidth = px * 1.4
+        g.stroke()
+        g.restore()
+
+        // Layer 2: closer rolling foothill ridge adding Ghibli depth before the meadow edge
+        const nearBody = mix(mix(pS, skyHor, 0.16), haze, 0.14)
+        g.beginPath()
+        for (let i = 0; i <= hSteps; i++) {
+            const u = uMin + ((uMax - uMin) * i) / hSteps
+            const hillA = 0.056 * Math.exp(-Math.pow((u + 0.52) / 0.44, 2))
+            const hillB = 0.044 * Math.exp(-Math.pow((u - 0.18) / 0.46, 2))
+            const hillC = 0.049 * Math.exp(-Math.pow((u - 0.82) / 0.38, 2))
+            const detail = 0.0032 * Math.sin(u * 9.5 + 1.4)
+            const v = 0.512 - hillA - hillB - hillC - detail + dy
             i ? g.lineTo(u, v) : g.moveTo(u, v)
         }
         g.lineTo(uMax, baseBottom)
         g.lineTo(uMin, baseBottom)
         g.closePath()
-        const fgGrad = g.createLinearGradient(0, 0.46 + dy, 0, 0.525 + dy)
-        fgGrad.addColorStop(0, rgba(nearBody, 0.76))
-        fgGrad.addColorStop(0.75, rgba(mix(nearBody, haze, 0.5), 0.84))
-        fgGrad.addColorStop(1, rgba(haze, 0.92))
+        const fgGrad = g.createLinearGradient(0, 0.44 + dy, 0, 0.53 + dy)
+        fgGrad.addColorStop(0, rgba(nearBody, 0.92))
+        fgGrad.addColorStop(0.68, rgba(mix(nearBody, haze, 0.42), 0.94))
+        fgGrad.addColorStop(1, rgba(mix(nearBody, haze, 0.72), 0.97))
         g.fillStyle = fgGrad
         g.fill()
     } else {

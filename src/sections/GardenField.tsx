@@ -132,24 +132,40 @@ const FIELD_DAY = { far: lch(0.51, 0.112, 145), mid: lch(0.38, 0.118, 145), near
 const FIELD_GOLD = { far: lch(0.54, 0.102, 86), mid: lch(0.36, 0.098, 118), near: lch(0.16, 0.052, 138) };
 const FIELD_DUSK = lch(0.29, 0.068, 286);
 
-function fieldPalette(t: number): FieldPalette {
+function fieldPalette(t: number, violetGarden = false): FieldPalette {
   const light = getLight(t);
   const { daylight: d, golden: g, twilight: tw } = light;
-  const ground = (k: keyof typeof FIELD_DAY) =>
+  const groundBase = (k: keyof typeof FIELD_DAY) =>
     tint(tint(mix(FIELD_NIGHT[k], FIELD_DAY[k], d), FIELD_GOLD[k], g * 0.62), FIELD_DUSK, tw * 0.38);
+  const ground = (k: keyof typeof FIELD_DAY) => {
+    const base = groundBase(k);
+    if (!violetGarden) return base;
+    // Experimental glowing violet-indigo garden cast (strongest at dusk/night, gentle shimmer in day)
+    return tint(base, lch(0.24, 0.11, 294), 0.24 + (1 - d) * 0.28);
+  };
   // Subtle atmospheric perspective at the very far horizon line without washing midground emerald.
   const far = tint(ground("far"), light.stops.haze, 0.18 * d + 0.16 * g + 0.1 * tw);
-  // Periwinkle-lavender lupines by day, luminous electric bluebell at night, warm violet in golden light.
-  const flower = tint(mix(lch(0.58, 0.2, 262), lch(0.68, 0.145, 276), d), lch(0.64, 0.14, 302), g * 0.45);
-  const glow = computeMeadowGlow(light);
+  // Periwinkle-lavender lupines by day, luminous electric bluebell at night, or radiant violet when toggled.
+  const naturalFlower = tint(mix(lch(0.58, 0.2, 262), lch(0.68, 0.145, 276), d), lch(0.64, 0.14, 302), g * 0.45);
+  const flower = violetGarden
+    ? tint(lch(0.58, 0.26, 298), lch(0.66, 0.23, 308), d * 0.25)
+    : naturalFlower;
+  const baseGlow = computeMeadowGlow(light);
+  const glow = violetGarden ? Math.max(baseGlow, 94) : baseGlow;
   const goldenRim = computeMeadowGoldenRim(light);
-  // Soft misty lavender-blue distant hills rising gently behind the horizon
+  // Readable Studio Ghibli distant mountain silhouette (cool slate-blue by day, rose-plum at sunset, indigo at night)
   const hillShadow = tint(
-    mix(lch(0.28, 0.045, 260), lch(0.58, 0.048, 248), d),
+    tint(mix(lch(0.22, 0.055, 266), lch(0.52, 0.062, 252), d), lch(0.42, 0.095, 344), g * 0.48),
     light.stops.haze,
-    0.34 + g * 0.14,
+    0.22 + g * 0.08,
   );
-  const hillLight = tint(light.stops.haze, lch(0.84, 0.022, 240), d * 0.35);
+  const hillLight = tint(
+    tint(mix(lch(0.38, 0.06, 268), lch(0.84, 0.032, 232), d), lch(0.74, 0.11, 14), g * 0.55),
+    light.stops.haze,
+    0.26,
+  );
+  const baseNight = Math.round(clamp(1 - d * 3.2) * 100);
+  const baseFireflies = Math.round(clamp(1 - d * 1.5) * 100);
 
   return {
     flower: oklch(flower),
@@ -157,10 +173,22 @@ function fieldPalette(t: number): FieldPalette {
     far: oklch(far),
     mid: oklch(ground("mid")),
     near: oklch(ground("near")),
-    grass: oklch(tint(mix(lch(0.16, 0.042, 166), lch(0.31, 0.105, 146), d), lch(0.29, 0.078, 118), g * 0.48)),
-    grassLit: oklch(tint(mix(lch(0.52, 0.095, 164), lch(0.66, 0.155, 136), d), lch(0.68, 0.13, 98), g * 0.42)),
+    grass: oklch(
+      violetGarden
+        ? tint(mix(lch(0.16, 0.055, 268), lch(0.28, 0.095, 168), d), lch(0.24, 0.12, 292), 0.36)
+        : tint(mix(lch(0.16, 0.042, 166), lch(0.31, 0.105, 146), d), lch(0.29, 0.078, 118), g * 0.48),
+    ),
+    grassLit: oklch(
+      violetGarden
+        ? tint(mix(lch(0.56, 0.18, 290), lch(0.62, 0.15, 274), d), lch(0.68, 0.21, 304), 0.44)
+        : tint(mix(lch(0.52, 0.095, 164), lch(0.66, 0.155, 136), d), lch(0.68, 0.13, 98), g * 0.42),
+    ),
     stem: oklch(mix(lch(0.36, 0.082, 158), lch(0.45, 0.12, 144), d)),
-    haze: oklch(mix(lch(0.66, 0.12, 268), light.stops.haze, d)),
+    haze: oklch(
+      violetGarden
+        ? tint(mix(lch(0.56, 0.16, 292), light.stops.haze, d * 0.65), lch(0.54, 0.18, 296), 0.35)
+        : mix(lch(0.66, 0.12, 268), light.stops.haze, d),
+    ),
     skyHorizon: light.palette.horizon,
     peakShadow: oklch(hillShadow),
     peakLight: oklch(hillLight),
@@ -168,9 +196,9 @@ function fieldPalette(t: number): FieldPalette {
     deskFilter: `brightness(${(0.6 + d * 0.4 + g * 0.06).toFixed(3)}) saturate(${(0.74 + d * 0.28).toFixed(3)}) contrast(1.03)`,
     deskShade: clamp(0.5 - d * 0.3, 0, 1),
     golden: goldenRim,
-    night: Math.round(clamp(1 - d * 3.2) * 100),
+    night: violetGarden ? Math.max(baseNight, 84) : baseNight,
     motes: Math.round(clamp(d * 0.45) * 100),
-    fireflies: Math.round(clamp(1 - d * 1.5) * 100),
+    fireflies: violetGarden ? Math.max(baseFireflies, 72) : baseFireflies,
     // The sun disc's viewport position — same fraction the sky's Celestial
     // layer uses, so the shafts radiate from the real disc.
     sunFx: {
@@ -333,15 +361,23 @@ const GardenScene = memo(function GardenScene({ pal, frame }: { pal: FieldPalett
   );
 });
 
-export const GardenField = memo(function GardenField() {
+export const GardenField = memo(function GardenField({
+  violetGarden = false,
+}: {
+  violetGarden?: boolean;
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const frame = useGardenFrame(rootRef);
   const t = useSkyTime();
   const relit = useRelight(t);
-  const pal = useMemo(() => fieldPalette(relit), [relit]);
+  const pal = useMemo(() => fieldPalette(relit, violetGarden), [relit, violetGarden]);
 
   return (
-    <div ref={rootRef} className="garden-frame">
+    <div
+      ref={rootRef}
+      className="garden-frame"
+      data-violet-garden={violetGarden ? "true" : "false"}
+    >
       <GardenScene pal={pal} frame={frame} />
     </div>
   );

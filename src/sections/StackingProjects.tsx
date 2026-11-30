@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { Link } from "@/router/Router";
 import { SentinelTacticalHud } from "@/components/SentinelTacticalHud";
 
 interface FlagshipProject {
@@ -40,7 +39,7 @@ const FLAGSHIP_PROJECTS: FlagshipProject[] = [
     discipline: "Legal AI · Consumer protection",
     summary:
       "Deterministic legal companion that verifies facts first, cites exact statutes, and stops when uncertain.",
-    proof: "Four laws, gate-checked in code · Five language packs including Urdu RTL",
+    proof: "Four statutory guardrails enforced at every step · Five language packs including Urdu RTL",
     caseHref: "/case/lokai",
     cover: "/lokai_cover.jpg",
     coverAlt: "LokAI — the voice front door and the notice finding, in the Gazette register",
@@ -127,18 +126,16 @@ function CoverVideo({ src }: { src: string }) {
 /** Borderless architectural media frame — zero fake browser chrome, explicit aspectRatio for zero-CLS. */
 function ShowcaseMedia({ proj }: { proj: FlagshipProject }) {
   return (
-    <Link href={proj.caseHref} className="work-viewport-link" aria-label={`Open ${proj.title} case study`}>
-      <figure className="work-viewport">
-        <div className="work-viewport-screen" style={{ aspectRatio: proj.coverAspect }}>
-          <img
-            src={proj.cover}
-            alt={proj.coverAlt}
-            loading={proj.index === "01" ? "eager" : "lazy"}
-          />
-          {proj.coverVideo && <CoverVideo src={proj.coverVideo} />}
-        </div>
-      </figure>
-    </Link>
+    <figure className="work-viewport">
+      <div className="work-viewport-screen" style={{ aspectRatio: proj.coverAspect }}>
+        <img
+          src={proj.cover}
+          alt={proj.coverAlt}
+          loading={proj.index === "01" ? "eager" : "lazy"}
+        />
+        {proj.coverVideo && <CoverVideo src={proj.coverVideo} />}
+      </div>
+    </figure>
   );
 }
 
@@ -151,7 +148,7 @@ export function StackingProjects() {
         <header className="work-editorial-head" data-reveal>
           <p className="work-editorial-kicker">Selected Work · 01 — 03</p>
           <h2 className="work-editorial-title">
-            Where <em>human judgment</em> meets autonomous systems.
+            Three products shaped around <em>human judgment.</em>
           </h2>
         </header>
 
@@ -183,10 +180,15 @@ export function StackingProjects() {
                   <p className="work-proof">{proj.proof}</p>
 
                   <div className="work-stack-cta">
-                    <Link href={proj.caseHref} className="work-cta-btn">
-                      Read case study
-                      <span className="work-cta-arrow" aria-hidden="true">→</span>
-                    </Link>
+                    <div
+                      className="work-coming-soon"
+                      aria-label={`${proj.title} full case study coming soon`}
+                    >
+                      <span className="work-coming-dot" aria-hidden="true" />
+                      <span>Case study</span>
+                      <span className="work-coming-sep" aria-hidden="true">·</span>
+                      <span className="work-coming-status">Coming soon</span>
+                    </div>
                   </div>
                 </div>
 

@@ -178,7 +178,7 @@ export function NavigationNotch({ clock, onReplayBloom, className = "" }: Naviga
               })}
             </nav>
             <div className="site-mobile-drawer-foot">
-              <span>Greater Noida · IST</span>
+              <span>India · IST</span>
               <span>Live 24h Sky</span>
             </div>
           </div>

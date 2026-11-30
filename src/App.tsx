@@ -5,16 +5,20 @@ import { RouterProvider, useRoute } from "@/router/Router";
 import { CodedSky, type SkyVariant } from "@/sky/CodedSky";
 import { Header } from "@/components/Header";
 import { CelestialNight } from "@/components/CelestialNight";
+import { StarryNightOverlay } from "@/components/StarryNightOverlay";
 import { ThermalSkyClock } from "@/sky/ThermalSkyClock";
 
 // Homepage Critical Path Components
 import { Hero } from "@/sections/Hero";
 import { StackingProjects } from "@/sections/StackingProjects";
-import { HomeBeats } from "@/sections/HomeBeats";
 import { SiteFooter } from "@/sections/SiteFooter";
 import { TypeGardenLoader } from "@/components/TypeGardenLoader";
 import { useReveal } from "@/lib/useReveal";
-import { setSkyTime } from "@/lib/useTimeOfDay";
+import { getSkyTime, glideSkyTime, setSkyTime } from "@/lib/useTimeOfDay";
+import { Link } from "@/router/Router";
+
+// Flip to true when individual case study pages are ready to go live
+const CASE_STUDIES_LIVE = false;
 
 // Route-split Page Views (keeps initial homepage bundle fast & warning-free)
 const CaseStudyPage = lazy(() =>
@@ -34,6 +38,22 @@ function PortfolioContent() {
   // Interactive atmosphere controls wired directly to the Solar Horizon Dial
   const [cloudDrift, setCloudDrift] = useState(true);
   const [nightStars, setNightStars] = useState(false);
+  const [violetGarden, setVioletGarden] = useState(false);
+  const [starryNight, setStarryNight] = useState(false);
+
+  const handleToggleStarryNight = () => {
+    setStarryNight((prev) => {
+      const next = !prev;
+      if (next) {
+        const cur = getSkyTime();
+        // Smoothly glide into deep night when enabling Starry Night during daytime
+        if (cur >= 6.0 && cur <= 19.6) {
+          glideSkyTime(23.2, { duration: 760 });
+        }
+      }
+      return next;
+    });
+  };
 
   // Scroll-reveal engine — one class toggle per element, CSS carries motion.
   useReveal(path);
@@ -68,8 +88,11 @@ function PortfolioContent() {
         <CodedSky variant={variant} still={!cloudDrift} />
       </div>
 
-      {/* ── Celestial Night Pack (Shooting Stars & Aurora) ──────────── */}
-      <CelestialNight forceAurora={nightStars} forceNight={nightStars} />
+      {/* ── Celestial Night Pack (Shooting Stars, Aurora, Lanterns & Blue Butterflies) ── */}
+      <CelestialNight forceAurora={nightStars} forceNight={nightStars || starryNight} />
+
+      {/* ── Optional Van Gogh "Starry Night" Theme Overlay ───────────── */}
+      <StarryNightOverlay active={starryNight} />
 
       {/* ── Centered Floating Frosted Top Nav Capsule ─────────────────── */}
       {!isCaseRoute && (
@@ -85,6 +108,10 @@ function PortfolioContent() {
               onToggleCloudDrift={() => setCloudDrift((v) => !v)}
               nightStars={nightStars}
               onToggleNightStars={() => setNightStars((v) => !v)}
+              violetGarden={violetGarden}
+              onToggleVioletGarden={() => setVioletGarden((v) => !v)}
+              starryNight={starryNight}
+              onToggleStarryNight={handleToggleStarryNight}
             />
           }
         />
@@ -94,9 +121,8 @@ function PortfolioContent() {
       <main className="page relative z-10 min-h-screen">
         {path === "/" && (
           <>
-            <Hero />
+            <Hero violetGarden={violetGarden} nightAmbient={nightStars || starryNight} />
             <StackingProjects />
-            <HomeBeats />
             <SiteFooter />
           </>
         )}
@@ -111,7 +137,24 @@ function PortfolioContent() {
 
           {path.startsWith("/case/") && (
             <>
-              <CaseStudyPage />
+              {CASE_STUDIES_LIVE ? (
+                <CaseStudyPage />
+              ) : (
+                <section className="case-hold-section">
+                  <div className="shell case-hold-inner">
+                    <p className="case-hold-kicker">Case Study · Coming Soon</p>
+                    <h1 className="case-hold-title">
+                      This write-up is currently <em>in progress.</em>
+                    </h1>
+                    <p className="case-hold-body">
+                      Full case study pages are being prepared separately and will go live shortly.
+                    </p>
+                    <Link href="/#work" className="hero-btn-primary">
+                      <span aria-hidden="true">←</span> Back to selected work
+                    </Link>
+                  </div>
+                </section>
+              )}
               <SiteFooter />
             </>
           )}

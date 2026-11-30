@@ -52,6 +52,10 @@ export interface ThermalSkyClockProps {
   onToggleCloudDrift?: () => void;
   nightStars?: boolean;
   onToggleNightStars?: () => void;
+  violetGarden?: boolean;
+  onToggleVioletGarden?: () => void;
+  starryNight?: boolean;
+  onToggleStarryNight?: () => void;
   className?: string;
 }
 
@@ -146,6 +150,10 @@ export function ThermalSkyClock({
   onToggleCloudDrift,
   nightStars = false,
   onToggleNightStars,
+  violetGarden = false,
+  onToggleVioletGarden,
+  starryNight = false,
+  onToggleStarryNight,
   className = "",
 }: ThermalSkyClockProps) {
   const t = useSkyTime();
@@ -481,7 +489,7 @@ export function ThermalSkyClock({
 
             {/* Quiet Header Bar */}
             <header className="pdial__head">
-              <span className="pdial__loc">Greater Noida · IST</span>
+              <span className="pdial__loc">Solar Horizon</span>
               <div className="pdial__head-btns">
                 {syncMode === "manual" && (
                   <button
@@ -516,7 +524,7 @@ export function ThermalSkyClock({
             </header>
 
             {/* Kinetic Solar Phase Label */}
-            <PhaseTitle label={phase.label} />
+            <PhaseTitle label={phase.shortLabel} />
 
             {/* 180° Half-Dome Luminous Comet-Trail Dial + Nestled Digital Time */}
             <div className="pdial__arc-stage">
@@ -680,6 +688,28 @@ export function ThermalSkyClock({
                         onClick={() => onToggleNightStars?.()}
                       >
                         <span>Night preview</span>
+                        <span className="pdial__switch" aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        tabIndex={optionsOpen ? 0 : -1}
+                        className={`pdial__toggle ${violetGarden ? "is-on" : ""}`}
+                        aria-pressed={violetGarden}
+                        onClick={() => onToggleVioletGarden?.()}
+                      >
+                        <span>Violet garden</span>
+                        <span className="pdial__switch" aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        tabIndex={optionsOpen ? 0 : -1}
+                        className={`pdial__toggle ${starryNight ? "is-on" : ""}`}
+                        aria-pressed={starryNight}
+                        onClick={() => onToggleStarryNight?.()}
+                      >
+                        <span>Starry Night</span>
                         <span className="pdial__switch" aria-hidden="true" />
                       </button>
                     </div>

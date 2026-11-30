@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { GardenField } from "./GardenField";
 import { HeroMist } from "./HeroMist";
+import { MeadowButterflies } from "@/components/MeadowButterflies";
 import { EXIT_LITE, heroClock } from "@/lib/heroClock";
 
 /* Easing set for the rising cloud-mist horizon exit timeline. */
@@ -14,7 +15,13 @@ const smooth01 = (t: number) => {
   return x * x * (3 - 2 * x);
 };
 
-export function Hero() {
+export function Hero({
+  violetGarden = false,
+  nightAmbient = false,
+}: {
+  violetGarden?: boolean;
+  nightAmbient?: boolean;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -109,7 +116,8 @@ export function Hero() {
         className="hero-stage"
         data-exit={EXIT_LITE ? "lite" : "clock"}
       >
-        <GardenField />
+        <GardenField violetGarden={violetGarden} />
+        <MeadowButterflies forceActive={nightAmbient || violetGarden} />
 
         {/* Invisible feathered atmospheric luminance veil behind the open type */}
         <div className="hero-sky-veil" aria-hidden="true" />
@@ -118,16 +126,16 @@ export function Hero() {
         <div className="shell hero-editorial-shell">
           <div className="hero-editorial">
             <p className="hero-eyebrow">
-              Greater Noida · Product Design &amp; Code
+              Product Designer
             </p>
 
             <h1 className="hero-title">
               Rudraksh Singh —<br />
-              product design built <em>in code.</em>
+              designing clarity for <em>complex systems.</em>
             </h1>
 
             <p className="hero-lede">
-              Decision-critical AI interfaces, prototyped directly in React &amp; TypeScript.
+              High-trust interfaces for autonomous operations, consumer legal tools, and vernacular voice platforms.
             </p>
 
             <div className="hero-actions">
@@ -140,14 +148,6 @@ export function Hero() {
                 className="hero-btn-primary"
               >
                 Selected work <span aria-hidden="true">↓</span>
-              </a>
-              <a
-                href="/resume.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hero-link-secondary"
-              >
-                Resume PDF <span aria-hidden="true">↗</span>
               </a>
             </div>
           </div>

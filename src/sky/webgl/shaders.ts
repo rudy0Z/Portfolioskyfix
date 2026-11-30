@@ -348,8 +348,16 @@ void main() {
       vec3 sun = uKeyColor * ms * powder;
       sun += uRim * exp(-od * 0.8) * pow(max(mu, 0.0), 10.0) * 0.9;
 
-      // sky light from above, bounce from below; deep interiors see less of both
-      vec3 amb = mix(uAmbBottom, uAmbTop, sstep(0.02, 0.7, h));
+      // Cloud iridescence: thin-film Mie diffraction pearlescence on wispy cloud fringes near the sun
+      float iridAng = sstep(0.86, 0.96, mu) * sstep(0.9985, 0.976, mu);
+      float iridThin = exp(-pow((od - 0.34) / 0.44, 2.0)) * sstep(0.008, 0.14, d) * sstep(0.58, 0.16, d);
+      float iridPhase = od * 5.2 + (1.0 - mu) * 28.0 + h * 3.1;
+      vec3 spectral = 0.54 + 0.46 * cos(6.28318 * (iridPhase + vec3(0.0, 0.33, 0.67)));
+      sun += spectral * iridAng * iridThin * uGlowAmt * uSunVis * 0.52;
+
+      // sky light from above, crimson/warm under-bounce from below; deep interiors see less
+      vec3 amb = mix(uAmbBottom, uAmbTop, sstep(0.02, 0.72, h));
+      amb += uRim * sstep(0.42, 0.02, h) * exp(-od * 0.55) * 0.22;
       amb *= 0.5 + 0.5 * exp(-sigma * 0.05);
 
       vec3 L = sun + amb;
