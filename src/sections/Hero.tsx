@@ -127,7 +127,7 @@ export function Hero({
           <div className="hero-editorial">
             <p className="hero-wip-pill" role="status">
               <span className="hero-wip-dot" aria-hidden="true" />
-              <span>Portfolio v2 — work in progress · full case studies arriving soon</span>
+              <span>Portfolio work in progress · full case studies arriving soon</span>
             </p>
 
             <p className="hero-eyebrow">

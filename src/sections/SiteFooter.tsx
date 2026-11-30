@@ -252,7 +252,7 @@ export function SiteFooter() {
               </button>
 
               <a
-                href="/resume.pdf"
+                href="https://drive.google.com/file/d/1yPtcIirwwux2r8YXTQeLQbB5LPu26EkC/view?usp=sharing"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="foot-resume-btn"

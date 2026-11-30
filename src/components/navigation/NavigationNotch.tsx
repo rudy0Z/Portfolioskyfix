@@ -21,7 +21,7 @@ interface NavLinkItem {
 const NAV_LINKS: NavLinkItem[] = [
   { href: "/#work", label: "Work" },
   { href: "/#contact", label: "Contact" },
-  { href: "/resume.pdf", label: "Resume ↗", externalPdf: true },
+  { href: "https://drive.google.com/file/d/1yPtcIirwwux2r8YXTQeLQbB5LPu26EkC/view?usp=sharing", label: "Resume ↗", externalPdf: true },
 ];
 
 /*
