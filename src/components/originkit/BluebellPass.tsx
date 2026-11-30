@@ -3219,12 +3219,47 @@ function __OriginkitBase_BluebellPass(props: BluebellPassProps) {
             }
         }
 
-        /* Bake the desk cut-out at device resolution: relight filter, then a
+        const DESK_SUPERSAMPLE = 2
+
+        /* Progressive 2x mipmap downscale so crisp ink outlines never alias/pixelate. */
+        const drawDownsampled = (
+            g: CanvasRenderingContext2D,
+            img: HTMLImageElement,
+            dx: number,
+            dy: number,
+            dw: number,
+            dh: number,
+        ) => {
+            let sw = img.naturalWidth
+            let sh = img.naturalHeight
+            let src: CanvasImageSource = img
+            let prevTmp: HTMLCanvasElement | null = null
+            while (sw * 0.5 > dw * 1.15 && sh * 0.5 > dh * 1.15) {
+                const nw = Math.max(dw, Math.round(sw * 0.5))
+                const nh = Math.max(dh, Math.round(sh * 0.5))
+                const step = makeCanvas(nw, nh)
+                const sg = ctx2d(step)
+                sg.imageSmoothingEnabled = true
+                sg.imageSmoothingQuality = "high"
+                sg.drawImage(src, 0, 0, sw, sh, 0, 0, nw, nh)
+                if (prevTmp) releaseCanvas(prevTmp)
+                prevTmp = step
+                src = step
+                sw = nw
+                sh = nh
+            }
+            g.imageSmoothingEnabled = true
+            g.imageSmoothingQuality = "high"
+            g.drawImage(src, 0, 0, sw, sh, dx, dy, dw, dh)
+            if (prevTmp) releaseCanvas(prevTmp)
+        }
+
+        /* Bake the desk cut-out at 2x supersampled resolution: relight filter, then a
          * bottom-up night cast clipped to the cut-out, over a soft contact
          * shadow. Re-baked whenever the relight filter or size changes. */
         const bakeDesk = (d: BluebellDesk, S: number, kF: number) => {
             if (!deskLoaded || !deskImg || !deskImg.complete || !deskImg.naturalWidth) return
-            const hp = Math.max(8, Math.round(d.h * S * kF))
+            const hp = Math.max(8, Math.round(d.h * S * kF * DESK_SUPERSAMPLE))
             const wp = Math.round((hp * deskImg.naturalWidth) / deskImg.naturalHeight)
             const bk = [d.src, hp, d.filter ?? "", (d.shade ?? 0).toFixed(3)].join("|")
             if (bk === deskBakeKey && deskBake) return
@@ -3248,7 +3283,7 @@ function __OriginkitBase_BluebellPass(props: BluebellPassProps) {
             g.fill()
             g.restore()
             if (FILTER_OK && d.filter) g.filter = d.filter
-            g.drawImage(deskImg, padX, padY, wp, hp)
+            drawDownsampled(g, deskImg, padX, padY, wp, hp)
             g.filter = "none"
             const shade = clamp(d.shade ?? 0)
             if (shade > 0.001) {
@@ -3966,7 +4001,9 @@ function __OriginkitBase_BluebellPass(props: BluebellPassProps) {
                 // The desk slots into the painter's order: behind-desk blooms are
                 // done, the baked near-field layer and the rest follow.
                 ctx.setTransform(1, 0, 0, 1, 0, 0)
-                const scd = k / kFull
+                ctx.imageSmoothingEnabled = true
+                ctx.imageSmoothingQuality = "high"
+                const scd = k / (kFull * DESK_SUPERSAMPLE)
                 const pxs = X(dud, dvd),
                     pys = Y(dud, dvd)
                 ctx.drawImage(

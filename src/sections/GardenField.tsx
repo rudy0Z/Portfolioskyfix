@@ -262,9 +262,9 @@ const FIELD_STYLE: CSSProperties = { position: "absolute", inset: 0 };
  */
 const DESK = {
   src: "/portrait-cutout.png",
-  fx: 0.6,
-  z: 0.08,
-  h: 0.25,
+  fx: 0.65,
+  z: 0.14,
+  h: 0.28,
 };
 
 /* ── scene ──────────────────────────────────────────────────────────────── */

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { SentinelTacticalHud } from "@/components/SentinelTacticalHud";
 
 interface FlagshipProject {
   id: string;
@@ -27,8 +26,9 @@ const FLAGSHIP_PROJECTS: FlagshipProject[] = [
       "Wildfire command console where AI assembles dual-feed evidence and a human authorizes escalation.",
     proof: "7:12 exercise run against a 38-minute baseline · 0 silent executions on lapse",
     caseHref: "/case/sentinel",
-    cover: "/sentinel-cover.jpg",
-    coverAlt: "FlytBase Sentinel console on night watch — fleet, fire weather, and dark terrain",
+    cover: "/case/sentinel/plan-gate.png",
+    coverVideo: "/covers/sentinel-cover.webm",
+    coverAlt: "FlytBase Sentinel wildfire command console — Encinal Canyon Plan P-1 authorization gate",
     coverAspect: "16 / 10",
   },
   {
@@ -41,7 +41,8 @@ const FLAGSHIP_PROJECTS: FlagshipProject[] = [
       "Deterministic legal companion that verifies facts first, cites exact statutes, and stops when uncertain.",
     proof: "Four statutory guardrails enforced at every step · Five language packs including Urdu RTL",
     caseHref: "/case/lokai",
-    cover: "/lokai_cover.jpg",
+    cover: "/case/lokai/cover.png",
+    coverVideo: "/covers/lokai-cover.webm",
     coverAlt: "LokAI — the voice front door and the notice finding, in the Gazette register",
     coverAspect: "16 / 10",
   },
@@ -55,7 +56,8 @@ const FLAGSHIP_PROJECTS: FlagshipProject[] = [
       "Voice-data marketplace showing coverage pay formulas transparently before contributors record.",
     proof: "₹100 withdrawable in session one · Security Reserve deleted after research",
     caseHref: "/case/feul",
-    cover: "/feulai_cover.jpg",
+    cover: "/case/feul/cover.png",
+    coverVideo: "/covers/feul-cover.webm",
     coverAlt: "Feul — the contributor home and the job economics sheet with the coverage multiplier",
     coverAspect: "16 / 10",
   },
@@ -192,15 +194,9 @@ export function StackingProjects() {
                   </div>
                 </div>
 
-                {proj.id === "sentinel" ? (
-                  <div className="work-media-col">
-                    <SentinelTacticalHud />
-                  </div>
-                ) : (
-                  <div className="work-media-col">
-                    <ShowcaseMedia proj={proj} />
-                  </div>
-                )}
+                <div className="work-media-col">
+                  <ShowcaseMedia proj={proj} />
+                </div>
               </div>
             </article>
           ))}
