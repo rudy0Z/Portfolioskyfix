@@ -146,14 +146,6 @@ export function ThermalSkyClock({
   expandable = true,
   onSizeChange,
   showTrigger = false,
-  cloudDrift = true,
-  onToggleCloudDrift,
-  nightStars = false,
-  onToggleNightStars,
-  violetGarden = false,
-  onToggleVioletGarden,
-  starryNight = false,
-  onToggleStarryNight,
   className = "",
 }: ThermalSkyClockProps) {
   const t = useSkyTime();
@@ -161,7 +153,6 @@ export function ThermalSkyClock({
 
   const [internalSize, setInternalSize] = useState<ClockSize>(controlledSize ?? "full");
   const [isDragging, setIsDragging] = useState(false);
-  const [optionsOpen, setOptionsOpen] = useState(false);
 
   const activeSize = controlledSize ?? internalSize;
   const isExpanded = activeSize === "full";
@@ -195,7 +186,6 @@ export function ThermalSkyClock({
   const handleSizeSwitch = useCallback(
     (next: ClockSize) => {
       setInternalSize(next);
-      if (next === "thumbnail") setOptionsOpen(false);
       onSizeChange?.(next);
     },
     [onSizeChange],
@@ -308,27 +298,25 @@ export function ThermalSkyClock({
   const dayMixRef = useRef(dayMix);
   dayMixRef.current = dayMix;
 
-  useEffect(() => {
-    if (!isExpanded) return;
+  const kickSpring = useCallback(() => {
     const sp = springRef.current;
-
+    if (sp.raf || !isExpanded) return;
     const step = () => {
       sp.raf = 0;
       const target = targetAngleRef.current;
       const diff = target - sp.angle;
       if (isDraggingRef.current) {
-        // Direct high-responsiveness spring during drag
-        sp.angle += diff * 0.42;
-        sp.vel *= 0.4;
+        sp.angle = target;
+        sp.vel = 0;
       } else {
-        // Tactile damped spring (k=0.16, d=0.76)
-        sp.vel = (sp.vel + diff * 0.16) * 0.76;
+        // Responsive damped spring so preset glides and releases stay synced
+        sp.vel = (sp.vel + diff * 0.24) * 0.72;
         sp.angle += sp.vel;
       }
 
       paintArcAt(sp.angle, dayMixRef.current);
 
-      if (Math.abs(target - sp.angle) > 0.04 || Math.abs(sp.vel) > 0.04) {
+      if (!isDraggingRef.current && (Math.abs(target - sp.angle) > 0.04 || Math.abs(sp.vel) > 0.04)) {
         sp.raf = requestAnimationFrame(step);
       } else {
         sp.angle = target;
@@ -336,13 +324,22 @@ export function ThermalSkyClock({
         paintArcAt(sp.angle, dayMixRef.current);
       }
     };
+    sp.raf = requestAnimationFrame(step);
+  }, [isExpanded, paintArcAt]);
 
-    if (!sp.raf) sp.raf = requestAnimationFrame(step);
+  useEffect(() => {
+    if (!isExpanded) return;
+    kickSpring();
+  }, [isExpanded, targetAngle, dayMix, kickSpring]);
+
+  useEffect(() => {
+    if (!isExpanded) return;
+    const sp = springRef.current;
     return () => {
       if (sp.raf) cancelAnimationFrame(sp.raf);
       sp.raf = 0;
     };
-  }, [isExpanded, targetAngle, dayMix, paintArcAt]);
+  }, [isExpanded]);
 
   // Snap spring immediately when opening
   useEffect(() => {
@@ -359,26 +356,44 @@ export function ThermalSkyClock({
     const rect = svg.getBoundingClientRect();
     const x = ((clientX - rect.left) / Math.max(1, rect.width)) * VB_W;
     const y = ((clientY - rect.top) / Math.max(1, rect.height)) * VB_H;
+    // Below horizon baseline: clamp cleanly to left (00:00) or right (24:00) without wrapping
+    if (y > CY + 10) {
+      return x < CX ? 0 : 23.98;
+    }
     const angleDeg = Math.atan2(y - CY, x - CX) / DEG_TO_RAD + 90;
-    // Normalize into [-180, 180]
     const norm = ((angleDeg + 180) % 360 + 360) % 360 - 180;
     return pinAngleToHour(norm);
   }, []);
 
+  const scrubToPointer = useCallback(
+    (clientX: number, clientY: number) => {
+      const nextHour = pointerToHour(clientX, clientY);
+      const nextAng = hourToPinAngle(nextHour);
+      targetAngleRef.current = nextAng;
+      springRef.current.angle = nextAng;
+      springRef.current.vel = 0;
+      paintArcAt(nextAng, dayMixRef.current);
+      setSkyTime(nextHour, "manual");
+    },
+    [pointerToHour, paintArcAt],
+  );
+
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    isDraggingRef.current = true;
     setIsDragging(true);
-    setSkyTime(pointerToHour(e.clientX, e.clientY), "manual");
+    scrubToPointer(e.clientX, e.clientY);
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!isDraggingRef.current) return;
-    setSkyTime(pointerToHour(e.clientX, e.clientY), "manual");
+    scrubToPointer(e.clientX, e.clientY);
   };
 
   const handlePointerUp = () => {
     if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
     setIsDragging(false);
   };
 
@@ -489,7 +504,7 @@ export function ThermalSkyClock({
 
             {/* Quiet Header Bar */}
             <header className="pdial__head">
-              <span className="pdial__loc">Solar Horizon</span>
+              <span className="pdial__loc" aria-hidden="true" />
               <div className="pdial__head-btns">
                 {syncMode === "manual" && (
                   <button
@@ -620,102 +635,26 @@ export function ThermalSkyClock({
               </div>
             </div>
 
-            {/* Smooth Animated Collapsible Quiet Sky Options Accordion */}
-            <div className={`pdial__drawer ${optionsOpen ? "is-open" : ""}`}>
-              <button
-                type="button"
-                className="pdial__drawer-toggle"
-                aria-expanded={optionsOpen}
-                onClick={() => setOptionsOpen((v) => !v)}
-              >
-                <span>Sky options</span>
-                <svg
-                  className="pdial__drawer-chev"
-                  viewBox="0 0 12 12"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  aria-hidden="true"
-                >
-                  <path d="M3 4.5 6 7.5 9 4.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-
-              <div className="pdial__drawer-collapse" aria-hidden={!optionsOpen}>
-                <div className="pdial__drawer-inner">
-                  <div className="pdial__drawer-body">
-                    {/* Quick Solar Jumps */}
-                    <div className="pdial__jumps" role="group" aria-label="Quick solar jumps">
-                      {[
-                        { label: "Dawn", hr: 6.25 },
-                        { label: "Noon", hr: 12.5 },
-                        { label: "Golden", hr: 16.5 },
-                        { label: "Night", hr: 23.0 },
-                      ].map((p) => {
-                        const active = Math.abs(t - p.hr) < 0.55;
-                        return (
-                          <button
-                            key={p.label}
-                            type="button"
-                            tabIndex={optionsOpen ? 0 : -1}
-                            className={`pdial__jump ${active ? "is-active" : ""}`}
-                            onClick={() => glideSkyTime(p.hr, { duration: 560 })}
-                          >
-                            {p.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Atmosphere Toggles */}
-                    <div className="pdial__toggles" role="group" aria-label="Atmosphere controls">
-                      <button
-                        type="button"
-                        tabIndex={optionsOpen ? 0 : -1}
-                        className={`pdial__toggle ${cloudDrift ? "is-on" : ""}`}
-                        aria-pressed={cloudDrift}
-                        onClick={() => onToggleCloudDrift?.()}
-                      >
-                        <span>Cloud drift</span>
-                        <span className="pdial__switch" aria-hidden="true" />
-                      </button>
-
-                      <button
-                        type="button"
-                        tabIndex={optionsOpen ? 0 : -1}
-                        className={`pdial__toggle ${nightStars ? "is-on" : ""}`}
-                        aria-pressed={nightStars}
-                        onClick={() => onToggleNightStars?.()}
-                      >
-                        <span>Night preview</span>
-                        <span className="pdial__switch" aria-hidden="true" />
-                      </button>
-
-                      <button
-                        type="button"
-                        tabIndex={optionsOpen ? 0 : -1}
-                        className={`pdial__toggle ${violetGarden ? "is-on" : ""}`}
-                        aria-pressed={violetGarden}
-                        onClick={() => onToggleVioletGarden?.()}
-                      >
-                        <span>Violet garden</span>
-                        <span className="pdial__switch" aria-hidden="true" />
-                      </button>
-
-                      <button
-                        type="button"
-                        tabIndex={optionsOpen ? 0 : -1}
-                        className={`pdial__toggle ${starryNight ? "is-on" : ""}`}
-                        aria-pressed={starryNight}
-                        onClick={() => onToggleStarryNight?.()}
-                      >
-                        <span>Starry Night</span>
-                        <span className="pdial__switch" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            {/* Quick Solar Jumps */}
+            <div className="pdial__jumps" role="group" aria-label="Quick solar jumps">
+              {[
+                { label: "Dawn", hr: 6.25 },
+                { label: "Noon", hr: 12.5 },
+                { label: "Golden", hr: 16.5 },
+                { label: "Night", hr: 23.0 },
+              ].map((p) => {
+                const active = Math.abs(t - p.hr) < 0.55;
+                return (
+                  <button
+                    key={p.label}
+                    type="button"
+                    className={`pdial__jump ${active ? "is-active" : ""}`}
+                    onClick={() => glideSkyTime(p.hr, { omega: 10 })}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

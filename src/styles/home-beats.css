@@ -61,7 +61,6 @@
   text-wrap: balance;
   max-width: 17ch;
   color: var(--ui);
-  text-shadow: 0 2px 44px rgb(6 9 20 / 0.3);
 }
 
 /* ── beat 2 — recognition as prose ─────────────────────────────────────── */
